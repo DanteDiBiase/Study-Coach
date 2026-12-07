@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Coach</title>
+<meta name="description" content="Study Coach helps students plan their week and learn their homework. Snap a photo of an assignment and an AI tutor walks you through it with hints, not answers.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat and honest, talking to a busy college student.
+   IDEA: a school agenda book with a tutor clipped inside it.
+   PICTURE: a live-looking app card: assignment photo, coach chat, week bars.
+   COLOUR and TYPE: tomato red field, paper white, ink, sky accent. Outfit + Inter.
+   LAYOUT: nav, red hero with picture, features, how it works, integrity band, sign-up, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf9,#141313);--card:light-dark(#fff,#1e1c1c);--ink:light-dark(#1b1a1a,#f3efe9);--mute:light-dark(#6b6662,#a8a29c);--line:light-dark(#ebe5dd,#2f2b2a);--red:#e4492f;--red2:light-dark(#fde5df,#3a1d18);--sky:light-dark(#1f7fd6,#6cb8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+.band{padding:clamp(32px,5vw,80px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:14px;font-weight:600;text-decoration:none;border:2px solid currentColor}
+.btn:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{background:var(--red);color:#fff;padding:14px max(5vw,16px)}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font:800 22px Outfit,sans-serif;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:50%;background:#fff;display:inline-block;box-shadow:inset 0 0 0 6px #ffb3a6}
+nav .links{display:flex;gap:6px;flex-wrap:wrap}
+nav .links a{padding:10px 14px;border-radius:12px;text-decoration:none;font-weight:600}
+nav .links a:hover{background:rgba(255,255,255,.15)}
+nav .links a.solid{background:#fff;color:var(--red)}
+</style>
+<nav><div class="wrap"><a class="logo" href="index.html"><i></i>Study Coach</a>
+<div class="links"><a href="#features">Features</a><a href="app.html#login">Log in</a><a class="solid" href="app.html#signup">Sign up free</a></div></div></nav>
+
+<style>
+.hero{background:var(--red);color:#fff;padding-top:clamp(24px,4vw,56px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:800}
+.hero p{font-size:18px;max-width:34em;opacity:.95;margin:18px 0 26px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn.w{background:#fff;color:var(--red);border-color:#fff}.btn.o{color:#fff}
+.hero .note{font-size:14px;opacity:.85;margin-top:14px}
+.mock{background:var(--card);color:var(--ink);border-radius:24px;padding:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;transform:rotate(1.5deg)}
+@media(max-width:520px){.mock{grid-template-columns:minmax(0,1fr);transform:none}}
+.sheet{background:light-dark(#f6f1e8,#2a2725);border-radius:14px;padding:14px;font-size:13px;position:relative;min-height:200px}
+.sheet b{font-family:Outfit,sans-serif;font-size:15px;display:block;margin-bottom:8px}
+.sheet .ln{height:7px;border-radius:4px;background:var(--line);margin:9px 0}
+.sheet .q{margin:10px 0 4px;font-weight:600}
+.sheet .tag{position:absolute;right:10px;bottom:10px;background:var(--red);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.bub{padding:9px 12px;border-radius:14px;font-size:14px;margin-bottom:8px;max-width:92%}
+.bub.ai{background:var(--red2);border-bottom-left-radius:4px}
+.bub.me{background:var(--ink);color:var(--bg);margin-left:auto;border-bottom-right-radius:4px}
+.wk{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:70px;border-top:1px solid var(--line);padding-top:10px}
+.wk span{border-radius:6px 6px 2px 2px;background:var(--sky);position:relative}
+.wk span.hi{background:var(--red)}
+.wk em{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;font-style:normal;color:var(--mute)}
+</style>
+<header class="band hero"><div class="wrap">
+  <div>
+    <h1>Plan your week. Actually learn the work.</h1>
+    <p>Snap a photo of any assignment. Study Coach puts it on your calendar, breaks it into sessions, and tutors you through it with questions and hints. It never just hands you the answer.</p>
+    <div class="ctas"><a class="btn w" href="app.html#signup">Create a free account</a><a class="btn o" href="app.html#guest">Try it as a guest</a></div>
+    <p class="note">No account needed to try it. Guests keep their data on their own device.</p>
+  </div>
+  <div class="mock" aria-label="Preview of the Study Coach app">
+    <div class="sheet"><b>Calc 1 · Problem set 7</b><div class="q">3. Find dy/dx for y = x² sin x</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="q">4. Find the slope at x = π</div><div class="ln" style="width:80%"></div><span class="tag">Due Thu · ~90 min</span></div>
+    <div>
+      <div class="bub ai">Two functions are multiplied together here. Which derivative rule handles a product?</div>
+      <div class="bub me">the product rule?</div>
+      <div class="bub ai">Exactly. Call u = x² and v = sin x. What's u′?</div>
+      <div class="bub me">just tell me the answer lol</div>
+      <div class="bub ai">I'll get you there, but you'll do the solving. Start with u′. You've got this.</div>
+    </div>
+    <div class="wk" aria-hidden="true"><span style="height:40%"><em>Mon</em></span><span style="height:75%"><em>Tue</em></span><span class="hi" style="height:100%"><em>Wed</em></span><span style="height:55%"><em>Thu</em></span><span style="height:30%"><em>Fri</em></span><span style="height:15%"><em>Sat</em></span><span style="height:22%"><em>Sun</em></span></div>
+  </div>
+</div></header>
+
+<style>
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+@media(max-width:860px){.feat{grid-template-columns:minmax(0,1fr)}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.f svg{width:48px;height:48px;margin-bottom:12px}
+.f h3{font-size:22px;margin-bottom:8px}.f p{margin:0;color:var(--mute)}
+.sec h2{font-size:clamp(32px,4.4vw,44px)}
+.lead{font-size:18px;color:var(--mute);max-width:40em;margin:12px 0 0}
+</style>
+<section class="band sec" id="features"><div class="wrap">
+  <h2>Everything a semester throws at you, in one place</h2>
+  <p class="lead">Most students don't fail because the work is too hard. They fall behind because it piles up. Study Coach handles both sides: when to do the work, and how to learn it.</p>
+  <div class="feat">
+    <div class="f"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="12" width="40" height="28" rx="6" fill="var(--red)"/><rect x="16" y="7" width="16" height="8" rx="3" fill="var(--red)"/><circle cx="24" cy="26" r="9" fill="#fff"/><circle cx="24" cy="26" r="5" fill="var(--ink)"/></svg><h3>Snap your homework</h3><p>Take a photo of a worksheet or prompt. The AI reads it, figures out the subject and due date, and estimates how long it will take.</p></div>
+    <div class="f"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="34" rx="6" fill="var(--sky)"/><rect x="4" y="8" width="40" height="9" rx="4" fill="var(--ink)"/><rect x="10" y="22" width="8" height="6" rx="2" fill="#fff"/><rect x="20" y="22" width="8" height="6" rx="2" fill="#fff"/><rect x="30" y="22" width="8" height="6" rx="2" fill="var(--red)"/><rect x="10" y="31" width="8" height="6" rx="2" fill="#fff"/></svg><h3>Plan the week</h3><p>Assignments get split into study sessions before the due date. The week view warns you when a day is overloaded, before it turns into an all-nighter.</p></div>
+    <div class="f"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="17" fill="var(--red)"/><path d="M24 26V15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M24 26l7 5" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M20 6h8" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></svg><h3>Focus and track</h3><p>A focus timer keeps you on one task at a time and logs your study hours by course, so you can see where your week really went.</p></div>
+  </div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+@media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}}
+.st{border-top:4px solid var(--red);padding-top:16px}
+.st h3{font-size:20px;margin-bottom:6px}.st p{margin:0;color:var(--mute)}
+</style>
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="how">
+    <div class="st"><h3>Upload the assignment</h3><p>A photo, a screenshot, or a picture of the board. Printed or neat handwriting both work.</p></div>
+    <div class="st"><h3>Add it to your plan</h3><p>One tap adds it to your planner or splits it into sessions that fit around your other classes.</p></div>
+    <div class="st"><h3>Work through it with the coach</h3><p>Ask for a hint, a concept refresher or a similar example. Share your attempt and the coach tells you where to look again.</p></div>
+  </div>
+</div></section>
+
+<style>
+.integ{background:var(--ink);color:var(--bg)}
+.integ .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:860px){.integ .wrap{grid-template-columns:minmax(0,1fr)}}
+.integ h2{font-size:clamp(32px,4.4vw,48px)}
+.integ p{font-size:18px;opacity:.85;margin:14px 0 0}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rules li{background:rgba(127,127,127,.15);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.rules li b{color:var(--red);font-family:Outfit,sans-serif;font-size:20px;line-height:1}
+</style>
+<section class="band integ"><div class="wrap">
+  <div><h2>The tutor that won't do your homework for you</h2>
+  <p>Most AI tools hand out answers, and students walk into the exam having learned nothing. Study Coach is built the other way around. It is designed to build your understanding, so the grade you earn is really yours.</p></div>
+  <ul class="rules">
+    <li><b>✓</b><span>Asks guiding questions, one step at a time</span></li>
+    <li><b>✓</b><span>Explains the concept and shows similar examples</span></li>
+    <li><b>✓</b><span>Checks your attempt and points to where it went wrong</span></li>
+    <li><b>✕</b><span>Never gives final answers or writes work you could hand in</span></li>
+  </ul>
+</div></section>
+
+<style>
+.cta{text-align:center}
+.cta h2{font-size:clamp(32px,4.4vw,48px)}
+.cta .ctas{justify-content:center;margin-top:22px}
+.btn.r{background:var(--red);color:#fff;border-color:var(--red)}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+<section class="band cta"><div class="wrap">
+  <h2>Start this week on top of it</h2>
+  <p class="lead" style="margin-inline:auto">Free for students. Create an account to sync across your phone and laptop, or jump in as a guest.</p>
+  <div class="ctas"><a class="btn r" href="app.html#signup">Create a free account</a><a class="btn" href="app.html#guest">Continue as guest</a></div>
+</div></section>
+<footer class="band" style="padding-block:24px"><div class="wrap"><span>Study Coach · Supports UN Sustainable Development Goal 4: Quality Education</span><span>AI coach powered by Google Gemini</span></div></footer>
+</body>
+</html>
