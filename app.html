@@ -126,6 +126,8 @@ input,select{min-height:44px;border-radius:12px;border:1px solid var(--line);bac
 .pri-h{color:var(--red);font-weight:700}
 .acts{display:flex;gap:4px}.acts button{padding:0 10px;font-size:14px;font-weight:500}
 .empty{padding:28px 0;text-align:center;color:var(--mute)}
+.grp{list-style:none;font:700 13px Inter,sans-serif;color:var(--mute);padding:16px 0 4px;border-top:1px solid var(--line)}.grp.late{color:var(--red)}
+.list .grp+.task{border-top:0}
 .search{margin-bottom:4px}
 </style>
 <main class="band" style="padding-top:0"><div class="wrap main">
@@ -301,7 +303,7 @@ if(!S||!S.courses||S.sample)S=blank();
 let syncTxt='';
 const save=()=>{if(user){clearTimeout(pushT);pushT=setTimeout(push,700)}else try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const course=id=>S.courses.find(c=>c.id===id)||{name:'No course',color:'#999'};
-let tab='today',wOff=0,q='';
+let tab='todo',wOff=0,q='';
 
 let undoFn=null,tt;
 function toast(msg,fn){$('toastMsg').textContent=msg;undoFn=fn;$('undo').style.display=fn?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),5000)}
@@ -323,17 +325,20 @@ function opts(){
   $('tTask').innerHTML='<option value="">General study</option>'+S.tasks.filter(t=>!t.done).map(t=>`<option value="${esc(t.id)}">${esc(t.title)} · ${esc(course(t.course).name)}</option>`).join('');
   $('tTask').value=S.tasks.some(t=>t.id===tv&&!t.done)?tv:'';
 }
-const TABS=[['today','Today'],['week','This week'],['all','All open'],['done','Done']];
+const TABS=[['todo','To do'],['week','Due this week'],['done','Done']];
 function renderTasks(){
   $('tabs').innerHTML=TABS.map(([k,l])=>`<button aria-pressed="${k===tab}" data-tab="${k}">${l}</button>`).join('');
   const end=ymd(addD(monday(T),6));
-  let ts=S.tasks.filter(t=>tab==='done'?t.done:!t.done&&(tab==='all'||(tab==='today'?(!t.due||t.due<=today):(!t.due||t.due<=end))));
+  let ts=S.tasks.filter(t=>tab==='done'?t.done:!t.done&&(tab==='todo'||!t.due||t.due<=end));
   if(q)ts=ts.filter(t=>(t.title+' '+course(t.course).name).toLowerCase().includes(q));
   ts.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:b.pri-a.pri);
+  const grpOf=t=>!t.due?['No due date','']:t.due<today?['Overdue','late']:t.due===today?['Due today','']:t.due<=end?['Later this week','']:['Coming up',''];
+  let lastG='';
   $('list').innerHTML=ts.length?ts.map(t=>{
+    let head='';if(tab!=='done'){const[g,gc]=grpOf(t);if(g!==lastG){lastG=g;head=`<li class="grp ${gc}">${g}</li>`}}
     const c=course(t.course),late=!t.done&&t.due&&t.due<today;
     const dl=t.due?(t.due===today?'Due today':late?'Overdue · '+parse(t.due).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Due '+parse(t.due).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})):'No date';
-    return `<li class="task${t.done?' done':''}"><button class="chk" data-done="${esc(t.id)}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button>
+    return head+`<li class="task${t.done?' done':''}"><button class="chk" data-done="${esc(t.id)}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button>
     <div><div class="tt">${t.pri==2?'<span class="pri-h">! </span>':''}${esc(t.title)}</div><div class="meta"><span><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span><span class="${late?'late':''}">${dl}</span><span>${fmtH(t.est)} est${t.spent?' · '+fmtH(t.spent)+' done':''}</span></div></div>
     <div class="acts">${t.done?'':`<button data-focus="${esc(t.id)}" aria-label="Focus on ${esc(t.title)}">Focus</button>`}<button data-del="${esc(t.id)}" aria-label="Delete ${esc(t.title)}">✕</button></div></li>`}).join('')
     :`<li class="empty">${tab==='done'?'Nothing checked off yet.':q?'No tasks match your search.':'All clear here. Add a task above or check another tab.'}</li>`;
@@ -366,7 +371,7 @@ function render(){save();opts();renderTop();renderTasks();renderWeek();renderLog
 $('fDue').value=today;
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;
   const nt={id:uid(),title:t,course:$('fCourse').value,due:$('fDue').value,est:+$('fEst').value,pri:+$('fPri').value,done:false,spent:0};S.tasks.push(nt);
-  const wEnd=ymd(addD(monday(T),6));if(tab==='done'||(tab==='today'&&nt.due&&nt.due>today)||(tab==='week'&&nt.due&&nt.due>wEnd))tab=(!nt.due||nt.due<=wEnd)?'week':'all';
+  const wEnd=ymd(addD(monday(T),6));if(tab==='done'||(tab==='week'&&nt.due&&nt.due>wEnd))tab='todo';
   q='';$('q').value='';$('fTitle').value='';$('fTitle').focus();render();
   toast('Added: '+t+(nt.due?' (due '+parse(nt.due).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+')':''),()=>S.tasks.splice(S.tasks.indexOf(nt),1))});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTasks()});
@@ -483,7 +488,7 @@ let newUser=false,tI=0,tEl=null;
 const TOUR=[
  {t:()=>'Welcome'+((prof&&prof.display_name)?', '+prof.display_name.split(' ')[0]:'')+'!',b:'Study Coach helps you plan your week and actually learn your homework. This quick tour shows you around. It takes about a minute.'},
  {el:()=>$('courses').closest('.card'),t:'Start with your classes',b:'Add each class you are taking and pick a color. Your tasks, study time and charts are all organized by class.'},
- {el:()=>document.querySelector('[aria-labelledby=th]'),t:'Add assignments',b:'Type what you need to do, pick the class, due date, how long it will take and how important it is. Use the tabs to see what is due today, this week, or done.'},
+ {el:()=>document.querySelector('[aria-labelledby=th]'),t:'Add assignments',b:'Type what you need to do, pick the class, due date, how long it will take and how important it is. Everything you still need to do stays in your To do list, grouped by when it is due, so big projects never disappear until they are finished.'},
  {el:()=>document.querySelector('.timer'),t:'Focus timer',b:'Pick a task and press Start. Work until the bell, then take a short break. Every finished session is logged to that class automatically.'},
  {el:()=>$('drop').closest('.card'),t:'Snap your homework',b:'Upload a photo of any assignment. The AI reads it, writes a game plan, and can add it to your planner or split it into study sessions before the due date.'},
  {el:()=>$('chat').closest('.card'),t:'Your tutor, not an answer key',b:'The coach walks you through the work with questions, hints and similar examples. Share your attempt and it tells you where to look again. It will not hand you the final answer.'},
