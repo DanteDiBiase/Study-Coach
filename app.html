@@ -62,6 +62,19 @@ input,select{min-height:44px;border-radius:12px;border:1px solid var(--line);bac
 .filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer;background:var(--card)}
 .filebtn:focus-within{outline:3px solid var(--sky);outline-offset:2px}
 </style>
+<style>
+#tour[hidden]{display:none}
+.tshade{position:fixed;inset:0;background:rgba(20,16,15,.6);z-index:30}
+.tring{position:fixed;z-index:31;border-radius:22px;box-shadow:0 0 0 4px var(--red),0 0 0 9999px rgba(20,16,15,.6);pointer-events:none;transition:all .3s ease}
+.tcard{position:fixed;z-index:32;width:min(380px,calc(100vw - 24px));display:grid;gap:8px;box-shadow:0 20px 50px -15px rgba(0,0,0,.5)}
+.tcard h3{font-size:22px}.tcard p{margin:0}
+.tnav{display:flex;gap:8px;align-items:center;margin-top:6px}.tnav .btn-p{min-width:96px}
+.tdots{display:flex;gap:5px}.tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tdots i.on{background:var(--red)}
+@media(max-width:600px){.tcard{left:12px!important;right:12px;bottom:12px!important;top:auto!important;width:auto}}
+</style>
+<div id="tour" hidden><div class="tshade" id="tShade"></div><div class="tring" id="tRing"></div>
+  <div class="tcard card" role="dialog" aria-modal="true" aria-labelledby="tT"><div class="tdots" id="tDots"></div><h3 id="tT"></h3><p id="tB"></p>
+  <div class="tnav"><button type="button" class="linkb" id="tSkip">Skip tour</button><span style="flex:1"></span><button type="button" id="tBack">Back</button><button type="button" class="btn-p" id="tNext">Next</button></div></div></div>
 <div class="gate" id="prof" hidden><div class="gbox card" role="dialog" aria-modal="true" aria-labelledby="pt">
   <h2 id="pt">Set up your profile</h2>
   <p class="small" style="margin:0">Add your name and a photo so your account feels like yours.</p>
@@ -453,21 +466,55 @@ async function avatarData(f){const b=await createImageBitmap(f),s=Math.min(b.wid
 $('pFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pAvatar=await avatarData(f);drawPAv()}catch(err){$('pMsg').textContent='That photo couldn\'t be read. Try a JPG or PNG.'}};
 $('pRm').onclick=()=>{pAvatar='';drawPAv()};
 $('pName').oninput=drawPAv;
-$('pSkip').onclick=()=>{$('prof').hidden=true;try{sessionStorage.setItem('sp.profSkip','1')}catch(e){}};
+$('pSkip').onclick=()=>{$('prof').hidden=true;try{sessionStorage.setItem('sp.profSkip','1')}catch(e){}maybeTour()};
 $('pSave').onclick=async()=>{const n=$('pName').value.trim();if(!n){$('pMsg').textContent='Please add your name.';$('pName').focus();return}
   $('pSave').disabled=true;$('pMsg').textContent='Saving…';
   const row={id:user.id,display_name:n,avatar:pAvatar||null,updated_at:new Date().toISOString()};
   const{error}=await sb.from('profiles').upsert(row);$('pSave').disabled=false;
   if(error){$('pMsg').textContent='Couldn\'t save your profile. '+(error.message||'Try again.');return}
-  prof=row;$('prof').hidden=true;renderWho();toast('Profile saved')};
+  prof=row;$('prof').hidden=true;renderWho();toast('Profile saved');maybeTour()};
 async function loadProfile(){const{data}=await sb.from('profiles').select('display_name,avatar').eq('id',user.id).maybeSingle();prof=data||null;
   let skipped=false;try{skipped=!!sessionStorage.getItem('sp.profSkip')}catch(e){}
-  if((!prof||!prof.display_name)&&!skipped&&!recovering)openProf(true)}
+  if((!prof||!prof.display_name)&&!skipped&&!recovering)openProf(true);else maybeTour()}
+/* Tour */
+let newUser=false,tI=0,tEl=null;
+const TOUR=[
+ {t:()=>'Welcome'+((prof&&prof.display_name)?', '+prof.display_name.split(' ')[0]:'')+'!',b:'Study Coach helps you plan your week and actually learn your homework. This quick tour shows you around. It takes about a minute.'},
+ {el:()=>$('courses').closest('.card'),t:'Start with your classes',b:'Add each class you are taking and pick a color. Your tasks, study time and charts are all organized by class.'},
+ {el:()=>document.querySelector('[aria-labelledby=th]'),t:'Add assignments',b:'Type what you need to do, pick the class, due date, how long it will take and how important it is. Use the tabs to see what is due today, this week, or done.'},
+ {el:()=>document.querySelector('.timer'),t:'Focus timer',b:'Pick a task and press Start. Work until the bell, then take a short break. Every finished session is logged to that class automatically.'},
+ {el:()=>$('drop').closest('.card'),t:'Snap your homework',b:'Upload a photo of any assignment. The AI reads it, writes a game plan, and can add it to your planner or split it into study sessions before the due date.'},
+ {el:()=>$('chat').closest('.card'),t:'Your tutor, not an answer key',b:'The coach walks you through the work with questions, hints and similar examples. Share your attempt and it tells you where to look again. It will not hand you the final answer.'},
+ {el:()=>$('week').closest('.wrap'),t:'See your whole week',b:'Bars show how much work lands on each day. A red bar means that day is over your daily limit, so you can spread things out early.'},
+ {el:()=>$('wkHrs').closest('.card'),t:'Track your study time',b:'Set a weekly goal and watch your hours add up by class and by day. You can also log time you studied away from the timer.'},
+ {t:'You are all set',b:'Start by adding your first class. You can replay this tour any time with the How it works button at the top.',last:true}];
+function placeTour(){const s=TOUR[tI],ring=$('tRing'),card=document.querySelector('.tcard');
+  if(!tEl){ring.style.display='none';$('tShade').hidden=false;card.style.left=Math.max(12,(innerWidth-card.offsetWidth)/2)+'px';card.style.top=Math.max(12,(innerHeight-card.offsetHeight)/2)+'px';return}
+  $('tShade').hidden=true;ring.style.display='block';const r=tEl.getBoundingClientRect(),pad=8;
+  ring.style.left=(r.left-pad)+'px';ring.style.top=(r.top-pad)+'px';ring.style.width=(r.width+pad*2)+'px';ring.style.height=(r.height+pad*2)+'px';
+  const cw=card.offsetWidth,ch=card.offsetHeight;let top=r.bottom+16;if(top+ch>innerHeight-12)top=r.top-ch-16;if(top<12)top=innerHeight-ch-16;
+  card.style.top=top+'px';card.style.left=Math.min(innerWidth-cw-12,Math.max(12,r.left+r.width/2-cw/2))+'px'}
+function showStep(i){tI=i;const s=TOUR[i];tEl=s.el?s.el():null;
+  $('tT').textContent=typeof s.t==='function'?s.t():s.t;$('tB').textContent=s.b;
+  $('tDots').innerHTML=TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
+  $('tBack').hidden=i===0;$('tSkip').hidden=!!s.last;$('tNext').textContent=s.last?(user||S.courses.length?'Add a class':'Add my first class'):i===0?'Show me':'Next';
+  if(tEl){const r=tEl.getBoundingClientRect();tEl.scrollIntoView({behavior:'smooth',block:r.height>innerHeight*.6?'start':'center'})}
+  placeTour();setTimeout(placeTour,350);setTimeout(placeTour,700);$('tNext').focus()}
+function startTour(){$('prof').hidden=true;$('gate').hidden=true;$('tour').hidden=false;document.body.style.overflow='';showStep(0)}
+function endTour(toCourse){$('tour').hidden=true;tEl=null;if(!S.tourDone){S.tourDone=true;save()}
+  if(toCourse){const c=$('cName');c.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>c.focus({preventScroll:true}),400)}}
+function maybeTour(){if(newUser&&!S.tourDone){newUser=false;startTour()}}
+$('tNext').onclick=()=>{if(TOUR[tI].last)endTour(true);else showStep(tI+1)};
+$('tBack').onclick=()=>{if(tI>0)showStep(tI-1)};
+$('tSkip').onclick=()=>endTour(false);
+addEventListener('scroll',()=>{if(!$('tour').hidden)placeTour()},{passive:true});
+addEventListener('resize',()=>{if(!$('tour').hidden)placeTour()});
+addEventListener('keydown',e=>{if($('tour').hidden)return;if(e.key==='Escape')endTour(false);else if(e.key==='ArrowRight')$('tNext').click();else if(e.key==='ArrowLeft'&&tI>0)showStep(tI-1)});
 function syncNote(t){syncTxt=t;const n=$('syncTxt');if(n)n.textContent=t}
 async function push(){if(!user)return;syncNote('Saving…');const{error}=await sb.from('planner_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});syncNote(error?'Not saved. Check your connection.':'All changes saved')}
 function renderWho(){
-  if(user){$('who').innerHTML=`<button class="profB" id="profB" aria-label="Edit your profile">${avHTML(prof,user.email,'')}<span>${esc((prof&&prof.display_name)||user.email||'Signed in')}</span></button><span class="small" style="color:#fff;opacity:.85" id="syncTxt">${esc(syncTxt||'Synced')}</span><button id="outB">Log out</button>`;$('outB').onclick=logout;$('profB').onclick=()=>openProf();$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.'}
-  else{$('who').innerHTML=`<span>Guest mode</span><button class="w" id="upB">Create account</button><button id="inB">Log in</button>`;$('upB').onclick=()=>openGate('signup');$('inB').onclick=()=>openGate('login');$('saveNote').textContent='Guest mode: your tasks and time are saved in this browser only.'}}
+  if(user){$('who').innerHTML=`<button class="profB" id="profB" aria-label="Edit your profile">${avHTML(prof,user.email,'')}<span>${esc((prof&&prof.display_name)||user.email||'Signed in')}</span></button><span class="small" style="color:#fff;opacity:.85" id="syncTxt">${esc(syncTxt||'Synced')}</span><button id="tourB">How it works</button><button id="outB">Log out</button>`;$('outB').onclick=logout;$('profB').onclick=()=>openProf();$('tourB').onclick=startTour;$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.'}
+  else{$('who').innerHTML=`<span>Guest mode</span><button id="tourB">How it works</button><button class="w" id="upB">Create account</button><button id="inB">Log in</button>`;$('tourB').onclick=startTour;$('upB').onclick=()=>openGate('signup');$('inB').onclick=()=>openGate('login');$('saveNote').textContent='Guest mode: your tasks and time are saved in this browser only.'}}
 let gmode='login';
 function openGate(m){gmode=m;const reset=m==='reset';
   $('gtabs').innerHTML=reset?'':`<button type="button" data-g="login" aria-pressed="${m==='login'}">Log in</button><button type="button" data-g="signup" aria-pressed="${m==='signup'}">Create account</button>`;
@@ -498,7 +545,7 @@ async function afterLogin(){
   if(error){syncNote('Couldn\'t load your planner');return}
   if(data&&data.data&&data.data.courses){S=data.data}
   else{let local=null;try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-    if(wasGuest&&local&&local.courses&&!local.sample&&(local.tasks.length||local.log.length)){S=local;toast('Your guest planner was moved into your account')}else S=blank();
+    newUser=true;if(wasGuest&&local&&local.courses&&!local.sample&&(local.tasks.length||local.log.length)){S=local;toast('Your guest planner was moved into your account')}else S=blank();
     await push()}
   syncNote('All changes saved');applySettings();render();try{await loadProfile()}catch(e){}renderWho()}
 async function logout(){await sb.auth.signOut();user=null;setMode('none');location.hash='login';location.reload()}
