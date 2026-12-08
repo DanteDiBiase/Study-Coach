@@ -73,7 +73,7 @@ nav .me{display:flex;align-items:center;gap:8px}
     <h1>Plan your week. Actually learn the work.</h1>
     <p>Snap a photo of any assignment. Study Coach puts it on your calendar, breaks it into sessions, and tutors you through it with questions and hints. It never just hands you the answer.</p>
     <div class="ctas" id="heroC"><a class="btn w" href="app.html#signup">Create a free account</a><a class="btn o" href="app.html#guest">Try it as a guest</a></div>
-    <p class="note" id="heroN">No account needed to try it. Guests keep their data on their own device.</p>
+    <p class="note" id="heroN" data-x="1">No account needed to try it. Guests keep their data on their own device.</p>
   </div>
   <div class="mock" aria-label="Preview of the Study Coach app">
     <div class="sheet"><b>Calc 1 · Problem set 7</b><div class="q">3. Find dy/dx for y = x² sin x</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="q">4. Find the slope at x = π</div><div class="ln" style="width:80%"></div><span class="tag">Due Thu · ~90 min</span></div>
@@ -156,10 +156,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <p class="lead" style="margin-inline:auto">Free for students. Create an account to sync across your phone and laptop, or jump in as a guest.</p>
   <div class="ctas" id="ctaC"><a class="btn r" href="app.html#signup">Create a free account</a><a class="btn" href="app.html#guest">Continue as guest</a></div>
 </div></section>
-<footer class="band" style="padding-block:24px"><div class="wrap"><span>Study Coach · Supports UN Sustainable Development Goal 4: Quality Education</span><span>AI coach powered by Google Gemini</span></div></footer>
+<footer class="band" style="padding-block:24px"><div class="wrap"><span>Study Coach · Supports UN Sustainable Development Goal 4: Quality Education</span><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · AI coach powered by Google Gemini</span></div></footer>
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(location.hash==='#deleted'){document.getElementById('heroN').textContent='Your account and all of its data were deleted.';history.replaceState(null,'',location.pathname)}
 (async()=>{try{
   const r=await fetch('/api/config');if(!r.ok||!window.supabase)return;const cfg=await r.json();
   const sb=window.supabase.createClient(cfg.url,cfg.anonKey);

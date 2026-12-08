@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fffdf9,#141313);--card:light-dark(#fff,#1e1c1c);--ink:light-dark(#1b1a1a,#f3efe9);--mute:light-dark(#6b6662,#a8a29c);--line:light-dark(#ebe5dd,#2f2b2a);--red:#e4492f;--red2:light-dark(#fde5df,#3a1d18);--sky:light-dark(#1f7fd6,#6cb8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
 h2{font-size:26px}
@@ -84,6 +85,14 @@ input,select{min-height:44px;border-radius:12px;border:1px solid var(--line);bac
   <button class="btn-p" id="pSave" type="button">Save profile</button>
   <button type="button" class="linkb" id="pSkip">Skip for now</button>
   <p class="small" id="pMsg" role="status" style="margin:0"></p>
+  <div id="delBox" style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
+    <button type="button" class="linkb" id="delOpen" style="color:var(--red)">Delete my account</button>
+    <div id="delConfirm" hidden style="display:grid;gap:8px">
+      <p class="small" style="margin:0">This permanently deletes your account, profile, planner and study history. It can't be undone. Type <b>DELETE</b> to confirm.</p>
+      <input id="delType" autocomplete="off" aria-label="Type DELETE to confirm">
+      <button type="button" id="delGo" style="background:var(--red);color:#fff;border-color:var(--red)" disabled>Permanently delete my account</button>
+    </div>
+  </div>
 </div></div>
 <div class="gate" id="gate" hidden><div class="gbox card" role="dialog" aria-modal="true" aria-labelledby="gt">
   <a href="index.html" class="small">← Back to home</a>
@@ -95,6 +104,7 @@ input,select{min-height:44px;border-radius:12px;border:1px solid var(--line);bac
     <button class="btn-p" id="aGo" type="submit">Log in</button>
     <button type="button" class="linkb" id="forgot">Forgot your password?</button>
   </form>
+  <p class="small" id="agree" style="margin:0">By creating an account, you agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>
   <p class="small" id="aMsg" role="status" style="margin:0"></p>
   <div class="or" id="orL">or</div>
   <button type="button" id="guestB">Continue as guest</button>
@@ -271,7 +281,7 @@ footer{border-top:1px solid var(--line)}
   <div class="courses" id="courses"></div>
   <form class="cform" id="cForm"><input id="cName" placeholder="Add a course, e.g. BIO 181" required aria-label="Course name"><input id="cCol" type="color" value="#1f7fd6" aria-label="Course colour"><button type="submit">Add</button></form>
 </div></section>
-<footer class="band small"><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="saveNote">Guest mode: your tasks and time are saved in this browser only.</span><button id="clearAll">Clear all tasks and time</button></div></footer>
+<footer class="band small"><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><span id="saveNote">Guest mode: your tasks and time are saved in this browser only.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span><button id="clearAll">Clear all tasks and time</button></div></footer>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -422,18 +432,23 @@ $('lF').onchange=setLen;$('lB').onchange=setLen;
 /* Homework coach */
 let ai=true,img=null,imgB64='',info=null,hist=[],busy=false;
 const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
-async function coach(body){const res=await fetch('/api/coach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d={};try{d=await res.json()}catch(e){}if(!res.ok)throw{code:res.status===429?'rate_limited':'error',message:d.error};return d}
+async function coach(body){
+  let tok=null;if(sb&&user){try{const{data}=await sb.auth.getSession();tok=data.session&&data.session.access_token}catch(e){}}
+  if(sb&&!tok)throw{code:'signin',message:'Log in or create a free account to use the homework coach.'};
+  const hd={'Content-Type':'application/json'};if(tok)hd.Authorization='Bearer '+tok;
+  const res=await fetch('/api/coach',{method:'POST',headers:hd,body:JSON.stringify(body)});let d={};try{d=await res.json()}catch(e){}
+  if(!res.ok)throw{code:d.code||(res.status===429?'limit':'error'),message:d.error};return d}
 async function shrink(f){try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}}
 function bubble(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight;return d}
 function lock(on){busy=on;$('askB').disabled=on||!info;$('askT').disabled=!info;$('readBtn').disabled=on||!img||!ai}
-function aiErr(e,el){const c=e&&e.code;const m=c==='rate_limited'?'The coach is busy. Wait a minute and try again.':(e&&e.message)||'Something went wrong. Try again.';if(el)el.textContent=m;else $('aiNote').textContent=m}
+function aiErr(e,el){const c=e&&e.code;if(c==='signin'&&!user)askSignup();const m=(e&&e.message)||'Something went wrong. Try again.';if(el)el.textContent=m;else $('aiNote').textContent=m}
 async function pick(f){if(!f||!f.type.startsWith('image/'))return;img=await shrink(f);imgB64=await toB64(img);const u=URL.createObjectURL(img);$('dropTxt').innerHTML='';const im=document.createElement('img');im.src=u;im.alt='Your assignment photo';$('dropTxt').append(im);
   info=null;hist=[];$('found').innerHTML='';$('quick').hidden=true;$('chat').innerHTML='';bubble('ai','Got it. Press "Read assignment" and I\'ll take a look.');lock(false)}
 $('photo').onchange=e=>pick(e.target.files[0]);
 ['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('drag')}));
 ['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,()=>$('drop').classList.remove('drag')));
 $('drop').addEventListener('drop',e=>{e.preventDefault();pick(e.dataTransfer.files[0])});
-$('readBtn').onclick=async()=>{if(busy||!img||!ai)return;lock(true);$('readBtn').textContent='Reading your assignment…';$('aiNote').textContent='';
+$('readBtn').onclick=async()=>{if(sb&&!user){askSignup();return}if(busy||!img||!ai)return;lock(true);$('readBtn').textContent='Reading your assignment…';$('aiNote').textContent='';
   try{const v=await coach({mode:'read',today,image:imgB64,mime:img.type||'image/jpeg'});
     if(!v||!v.readable){$('found').innerHTML='<p class="found">I couldn\'t read an assignment in that photo. Try a closer, well-lit shot.</p>'}
     else{info={subject:String(v.subject||''),title:String(v.title||'Assignment').slice(0,80),summary:String(v.summary||''),due:/^\d{4}-\d{2}-\d{2}$/.test(v.due)?v.due:'',est:Math.min(600,Math.max(10,Math.round(+v.estMinutes||60))),steps:(Array.isArray(v.steps)?v.steps:[]).map(String).slice(0,6),text:String(v.problemText||'')};
@@ -466,12 +481,21 @@ lock(false);
 /* Accounts */
 const setMode=m=>{acctMode=m;try{localStorage.setItem('sp.mode',m)}catch(e){}};
 let prof=null,pAvatar='';
+function askSignup(){openGate('signup');$('aMsg').textContent='The homework coach is free with an account. Create one or log in to use it.'}
 function avHTML(p,email,cls){if(p&&typeof p.avatar==='string'&&p.avatar.startsWith('data:image/'))return `<img class="av ${cls}" src="${esc(p.avatar)}" alt="">`;const n=((p&&p.display_name)||email||'?').trim();const ini=n.split(/[\s@.]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';return `<span class="av ${cls}">${esc(ini)}</span>`}
 function drawPAv(){$('pAv').innerHTML=avHTML({avatar:pAvatar,display_name:$('pName').value},user&&user.email,'big');$('pRm').hidden=!pAvatar}
-function openProf(first){pAvatar=(prof&&prof.avatar)||'';$('pName').value=(prof&&prof.display_name)||'';$('pt').textContent=first?'Set up your profile':'Edit your profile';$('pSkip').textContent=first?'Skip for now':'Cancel';$('pMsg').textContent='';drawPAv();$('prof').hidden=false;$('pName').focus()}
+function openProf(first){pAvatar=(prof&&prof.avatar)||'';$('pName').value=(prof&&prof.display_name)||'';$('pt').textContent=first?'Set up your profile':'Edit your profile';$('pSkip').textContent=first?'Skip for now':'Cancel';$('delBox').hidden=!!first;$('delConfirm').hidden=true;$('delType').value='';$('delGo').disabled=true;$('pMsg').textContent='';drawPAv();$('prof').hidden=false;$('pName').focus()}
 async function avatarData(f){const b=await createImageBitmap(f),s=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,192,192);return c.toDataURL('image/jpeg',.82)}
 $('pFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pAvatar=await avatarData(f);drawPAv()}catch(err){$('pMsg').textContent='That photo couldn\'t be read. Try a JPG or PNG.'}};
 $('pRm').onclick=()=>{pAvatar='';drawPAv()};
+$('delOpen').onclick=()=>{$('delConfirm').hidden=false;$('delType').focus()};
+$('delType').oninput=()=>{$('delGo').disabled=$('delType').value.trim()!=='DELETE'};
+$('delGo').onclick=async()=>{$('delGo').disabled=true;$('pMsg').textContent='Deleting your account…';
+  const{error}=await sb.rpc('delete_my_account');
+  if(error){$('pMsg').textContent='Couldn\'t delete your account. '+(error.message||'Try again.');$('delGo').disabled=false;return}
+  try{await sb.auth.signOut()}catch(e){}
+  try{localStorage.removeItem(KEY);localStorage.removeItem('sp.mode');sessionStorage.clear()}catch(e){}
+  location.href='index.html#deleted'};
 $('pName').oninput=drawPAv;
 $('pSkip').onclick=()=>{$('prof').hidden=true;try{sessionStorage.setItem('sp.profSkip','1')}catch(e){}maybeTour()};
 $('pSave').onclick=async()=>{const n=$('pName').value.trim();if(!n){$('pMsg').textContent='Please add your name.';$('pName').focus();return}
@@ -520,13 +544,13 @@ addEventListener('keydown',e=>{if($('tour').hidden)return;if(e.key==='Escape')en
 function syncNote(t){syncTxt=t;const n=$('syncTxt');if(n)n.textContent=t}
 async function push(){if(!user)return;syncNote('Saving…');const{error}=await sb.from('planner_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});syncNote(error?'Not saved. Check your connection.':'All changes saved')}
 function renderWho(){
-  if(user){$('who').innerHTML=`<button class="profB" id="profB" aria-label="Edit your profile">${avHTML(prof,user.email,'')}<span>${esc((prof&&prof.display_name)||user.email||'Signed in')}</span></button><span class="small" style="color:#fff;opacity:.85" id="syncTxt">${esc(syncTxt||'Synced')}</span><button id="tourB">How it works</button><button id="outB">Log out</button>`;$('outB').onclick=logout;$('profB').onclick=()=>openProf();$('tourB').onclick=startTour;$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.'}
-  else{$('who').innerHTML=`<span>Guest mode</span><button id="tourB">How it works</button><button class="w" id="upB">Create account</button><button id="inB">Log in</button>`;$('tourB').onclick=startTour;$('upB').onclick=()=>openGate('signup');$('inB').onclick=()=>openGate('login');$('saveNote').textContent='Guest mode: your tasks and time are saved in this browser only.'}}
+  if(user){$('who').innerHTML=`<button class="profB" id="profB" aria-label="Edit your profile">${avHTML(prof,user.email,'')}<span>${esc((prof&&prof.display_name)||user.email||'Signed in')}</span></button><span class="small" style="color:#fff;opacity:.85" id="syncTxt">${esc(syncTxt||'Synced')}</span><button id="tourB">How it works</button><button id="outB">Log out</button>`;$('outB').onclick=logout;$('profB').onclick=()=>openProf();$('tourB').onclick=startTour;$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.';$('aiNote').textContent=''}
+  else{$('who').innerHTML=`<span>Guest mode</span><button id="tourB">How it works</button><button class="w" id="upB">Create account</button><button id="inB">Log in</button>`;$('tourB').onclick=startTour;$('upB').onclick=()=>openGate('signup');$('inB').onclick=()=>openGate('login');$('saveNote').textContent='Guest mode: your tasks and time are saved in this browser only.';if(sb)$('aiNote').textContent='Log in or create a free account to use the homework coach.'}}
 let gmode='login';
 function openGate(m){gmode=m;const reset=m==='reset';
   $('gtabs').innerHTML=reset?'':`<button type="button" data-g="login" aria-pressed="${m==='login'}">Log in</button><button type="button" data-g="signup" aria-pressed="${m==='signup'}">Create account</button>`;
   $('gt').textContent=reset?'Choose a new password':m==='signup'?'Create your account':'Welcome back';
-  $('aEL').hidden=reset;$('aE').required=!reset;$('forgot').hidden=m!=='login';$('guestB').hidden=reset||!!user;$('orL').hidden=reset||!!user;
+  $('aEL').hidden=reset;$('aE').required=!reset;$('forgot').hidden=m!=='login';$('agree').hidden=m!=='signup';$('guestB').hidden=reset||!!user;$('orL').hidden=reset||!!user;
   $('aP').autocomplete=m==='login'?'current-password':'new-password';
   $('aGo').textContent=reset?'Save new password':m==='signup'?'Create account':'Log in';
   if(!sb&&!reset){$('authF').hidden=true;$('aMsg').textContent='Accounts aren\'t set up on this site yet. You can still use Study Coach as a guest.'}
