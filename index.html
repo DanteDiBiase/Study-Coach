@@ -24,6 +24,7 @@ a{color:inherit}
 .btn:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
 
@@ -36,9 +37,12 @@ nav .links{display:flex;gap:6px;flex-wrap:wrap}
 nav .links a{padding:10px 14px;border-radius:12px;text-decoration:none;font-weight:600}
 nav .links a:hover{background:rgba(255,255,255,.15)}
 nav .links a.solid{background:#fff;color:var(--red)}
+nav .links{align-items:center}
+nav .me{display:flex;align-items:center;gap:8px}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#fff;color:var(--red);display:inline-grid;place-items:center;font:700 14px Outfit,sans-serif;flex:none}
 </style>
 <nav><div class="wrap"><a class="logo" href="index.html"><i></i>Study Coach</a>
-<div class="links"><a href="#features">Features</a><a href="app.html#login">Log in</a><a class="solid" href="app.html#signup">Sign up free</a></div></div></nav>
+<div class="links" id="navL"><a href="#features">Features</a><a href="app.html#login">Log in</a><a class="solid" href="app.html#signup">Sign up free</a></div></div></nav>
 
 <style>
 .hero{background:var(--red);color:#fff;padding-top:clamp(24px,4vw,56px)}
@@ -68,8 +72,8 @@ nav .links a.solid{background:#fff;color:var(--red)}
   <div>
     <h1>Plan your week. Actually learn the work.</h1>
     <p>Snap a photo of any assignment. Study Coach puts it on your calendar, breaks it into sessions, and tutors you through it with questions and hints. It never just hands you the answer.</p>
-    <div class="ctas"><a class="btn w" href="app.html#signup">Create a free account</a><a class="btn o" href="app.html#guest">Try it as a guest</a></div>
-    <p class="note">No account needed to try it. Guests keep their data on their own device.</p>
+    <div class="ctas" id="heroC"><a class="btn w" href="app.html#signup">Create a free account</a><a class="btn o" href="app.html#guest">Try it as a guest</a></div>
+    <p class="note" id="heroN">No account needed to try it. Guests keep their data on their own device.</p>
   </div>
   <div class="mock" aria-label="Preview of the Study Coach app">
     <div class="sheet"><b>Calc 1 · Problem set 7</b><div class="q">3. Find dy/dx for y = x² sin x</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="q">4. Find the slope at x = π</div><div class="ln" style="width:80%"></div><span class="tag">Due Thu · ~90 min</span></div>
@@ -150,8 +154,25 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <section class="band cta"><div class="wrap">
   <h2>Start this week on top of it</h2>
   <p class="lead" style="margin-inline:auto">Free for students. Create an account to sync across your phone and laptop, or jump in as a guest.</p>
-  <div class="ctas"><a class="btn r" href="app.html#signup">Create a free account</a><a class="btn" href="app.html#guest">Continue as guest</a></div>
+  <div class="ctas" id="ctaC"><a class="btn r" href="app.html#signup">Create a free account</a><a class="btn" href="app.html#guest">Continue as guest</a></div>
 </div></section>
 <footer class="band" style="padding-block:24px"><div class="wrap"><span>Study Coach · Supports UN Sustainable Development Goal 4: Quality Education</span><span>AI coach powered by Google Gemini</span></div></footer>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(async()=>{try{
+  const r=await fetch('/api/config');if(!r.ok||!window.supabase)return;const cfg=await r.json();
+  const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+  const{data}=await sb.auth.getSession();const s=data&&data.session;if(!s)return;
+  let p=null;try{const q=await sb.from('profiles').select('display_name,avatar').eq('id',s.user.id).maybeSingle();p=q.data}catch(e){}
+  const name=(p&&p.display_name)||s.user.email||'You';
+  const av=p&&typeof p.avatar==='string'&&p.avatar.startsWith('data:image/')?`<img class="av" src="${esc(p.avatar)}" alt="">`:`<span class="av">${esc(name.split(/[\s@.]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
+  document.getElementById('navL').innerHTML=`<a href="#features">Features</a><a class="me" href="app.html" aria-label="Open your planner">${av}<span>${esc(name.split(' ')[0])}</span></a><a class="solid" href="app.html">Open planner</a>`;
+  document.getElementById('heroC').innerHTML='<a class="btn w" href="app.html">Open your planner</a>';
+  document.getElementById('heroN').textContent='Welcome back, '+name.split(' ')[0]+'.';
+  document.getElementById('ctaC').innerHTML='<a class="btn r" href="app.html">Open your planner</a>';
+}catch(e){}})();
+}
+</script>
 </body>
 </html>

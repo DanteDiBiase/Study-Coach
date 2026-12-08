@@ -56,7 +56,22 @@ input,select{min-height:44px;border-radius:12px;border:1px solid var(--line);bac
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .linkb{background:none;border:0;padding:0;min-height:0;color:var(--sky);font-weight:500;font-size:14px;justify-self:start}
 #aMsg:empty{display:none}
+.av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;color:var(--red);display:inline-grid;place-items:center;font:700 14px Outfit,sans-serif;flex:none}
+.av.big{width:88px;height:88px;font-size:30px;background:var(--red2);border:2px solid var(--line)}
+.profB{display:flex;align-items:center;gap:8px;background:transparent!important;border:0!important;padding:0 4px!important;color:#fff;font-weight:600}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer;background:var(--card)}
+.filebtn:focus-within{outline:3px solid var(--sky);outline-offset:2px}
 </style>
+<div class="gate" id="prof" hidden><div class="gbox card" role="dialog" aria-modal="true" aria-labelledby="pt">
+  <h2 id="pt">Set up your profile</h2>
+  <p class="small" style="margin:0">Add your name and a photo so your account feels like yours.</p>
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span id="pAv"></span>
+    <div style="display:grid;gap:6px"><label class="filebtn">Upload photo<input type="file" id="pFile" accept="image/*" hidden></label><button type="button" class="linkb" id="pRm">Remove photo</button></div></div>
+  <label class="small" style="display:grid;gap:4px">Your name<input id="pName" maxlength="40" autocomplete="name" placeholder="e.g. Dante"></label>
+  <button class="btn-p" id="pSave" type="button">Save profile</button>
+  <button type="button" class="linkb" id="pSkip">Skip for now</button>
+  <p class="small" id="pMsg" role="status" style="margin:0"></p>
+</div></div>
 <div class="gate" id="gate" hidden><div class="gbox card" role="dialog" aria-modal="true" aria-labelledby="gt">
   <a href="index.html" class="small">← Back to home</a>
   <h2 id="gt">Welcome to Study Coach</h2>
@@ -241,7 +256,7 @@ footer{border-top:1px solid var(--line)}
   <div class="courses" id="courses"></div>
   <form class="cform" id="cForm"><input id="cName" placeholder="Add a course, e.g. BIO 181" required aria-label="Course name"><input id="cCol" type="color" value="#1f7fd6" aria-label="Course colour"><button type="submit">Add</button></form>
 </div></section>
-<footer class="band small"><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="saveNote">Guest mode: your tasks and time are saved in this browser only.</span><button id="clearAll">Clear sample data</button></div></footer>
+<footer class="band small"><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="saveNote">Guest mode: your tasks and time are saved in this browser only.</span><button id="clearAll">Clear all tasks and time</button></div></footer>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -269,7 +284,7 @@ let acctMode='none',sb=null,user=null,pushT=null,recovering=/type=recovery/.test
 try{acctMode=localStorage.getItem('sp.mode')||'none'}catch(e){}
 const blank=()=>({courses:[],tasks:[],log:[],goal:15,dLim:4,focus:25,brk:5,sample:false});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.courses)S=seed();
+if(!S||!S.courses||S.sample)S=blank();
 let syncTxt='';
 const save=()=>{if(user){clearTimeout(pushT);pushT=setTimeout(push,700)}else try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const course=id=>S.courses.find(c=>c.id===id)||{name:'No course',color:'#999'};
@@ -287,7 +302,7 @@ function renderTop(){
   $('stats').innerHTML=st.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 }
 function opts(){
-  const o=S.courses.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const o=S.courses.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')||'<option value="">No course yet (add one below)</option>';
   const keep=[$('fCourse').value,$('mCourse').value];
   $('fCourse').innerHTML=o;$('mCourse').innerHTML=o;
   if(keep[0])$('fCourse').value=keep[0];if(keep[1])$('mCourse').value=keep[1];
@@ -351,7 +366,7 @@ $('goal').value=S.goal;$('goal').onchange=e=>{S.goal=Math.max(1,+e.target.value|
 $('manForm').addEventListener('submit',e=>{e.preventDefault();const m=Math.round(+$('mMin').value);if(!(m>0))return;const entry={date:today,course:$('mCourse').value,min:m};S.log.push(entry);$('mMin').value='';render();toast('Logged '+fmtH(m),()=>S.log.splice(S.log.indexOf(entry),1))});
 $('cForm').addEventListener('submit',e=>{e.preventDefault();const n=$('cName').value.trim();if(!n)return;S.courses.push({id:uid(),name:n,color:$('cCol').value});$('cName').value='';render()});
 $('courses').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const i=S.courses.findIndex(c=>c.id===b.dataset.cdel),c=S.courses[i];S.courses.splice(i,1);render();toast('Removed '+c.name,()=>S.courses.splice(i,0,c))});
-$('clearAll').onclick=()=>{const old=JSON.stringify(S);S.tasks=[];S.log=[];S.sample=false;render();toast('Cleared tasks and time log',()=>{S=JSON.parse(old)})};
+$('clearAll').onclick=()=>{const old=JSON.stringify(S);S.tasks=[];S.log=[];S.sample=false;render();toast('Cleared all tasks and time',()=>{S=JSON.parse(old)})};
 
 /* Timer */
 let mode='focus',running=false,endAt=0,left=S.focus*60,ivl=null,sessions=0,actx=null;
@@ -430,10 +445,28 @@ lock(false);
 
 /* Accounts */
 const setMode=m=>{acctMode=m;try{localStorage.setItem('sp.mode',m)}catch(e){}};
+let prof=null,pAvatar='';
+function avHTML(p,email,cls){if(p&&typeof p.avatar==='string'&&p.avatar.startsWith('data:image/'))return `<img class="av ${cls}" src="${esc(p.avatar)}" alt="">`;const n=((p&&p.display_name)||email||'?').trim();const ini=n.split(/[\s@.]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';return `<span class="av ${cls}">${esc(ini)}</span>`}
+function drawPAv(){$('pAv').innerHTML=avHTML({avatar:pAvatar,display_name:$('pName').value},user&&user.email,'big');$('pRm').hidden=!pAvatar}
+function openProf(first){pAvatar=(prof&&prof.avatar)||'';$('pName').value=(prof&&prof.display_name)||'';$('pt').textContent=first?'Set up your profile':'Edit your profile';$('pSkip').textContent=first?'Skip for now':'Cancel';$('pMsg').textContent='';drawPAv();$('prof').hidden=false;$('pName').focus()}
+async function avatarData(f){const b=await createImageBitmap(f),s=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,192,192);return c.toDataURL('image/jpeg',.82)}
+$('pFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pAvatar=await avatarData(f);drawPAv()}catch(err){$('pMsg').textContent='That photo couldn\'t be read. Try a JPG or PNG.'}};
+$('pRm').onclick=()=>{pAvatar='';drawPAv()};
+$('pName').oninput=drawPAv;
+$('pSkip').onclick=()=>{$('prof').hidden=true;try{sessionStorage.setItem('sp.profSkip','1')}catch(e){}};
+$('pSave').onclick=async()=>{const n=$('pName').value.trim();if(!n){$('pMsg').textContent='Please add your name.';$('pName').focus();return}
+  $('pSave').disabled=true;$('pMsg').textContent='Saving…';
+  const row={id:user.id,display_name:n,avatar:pAvatar||null,updated_at:new Date().toISOString()};
+  const{error}=await sb.from('profiles').upsert(row);$('pSave').disabled=false;
+  if(error){$('pMsg').textContent='Couldn\'t save your profile. '+(error.message||'Try again.');return}
+  prof=row;$('prof').hidden=true;renderWho();toast('Profile saved')};
+async function loadProfile(){const{data}=await sb.from('profiles').select('display_name,avatar').eq('id',user.id).maybeSingle();prof=data||null;
+  let skipped=false;try{skipped=!!sessionStorage.getItem('sp.profSkip')}catch(e){}
+  if((!prof||!prof.display_name)&&!skipped&&!recovering)openProf(true)}
 function syncNote(t){syncTxt=t;const n=$('syncTxt');if(n)n.textContent=t}
 async function push(){if(!user)return;syncNote('Saving…');const{error}=await sb.from('planner_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});syncNote(error?'Not saved. Check your connection.':'All changes saved')}
 function renderWho(){
-  if(user){$('who').innerHTML=`<span>${esc(user.email||'Signed in')} · <span id="syncTxt">${esc(syncTxt||'Synced')}</span></span><button id="outB">Log out</button>`;$('outB').onclick=logout;$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.'}
+  if(user){$('who').innerHTML=`<button class="profB" id="profB" aria-label="Edit your profile">${avHTML(prof,user.email,'')}<span>${esc((prof&&prof.display_name)||user.email||'Signed in')}</span></button><span class="small" style="color:#fff;opacity:.85" id="syncTxt">${esc(syncTxt||'Synced')}</span><button id="outB">Log out</button>`;$('outB').onclick=logout;$('profB').onclick=()=>openProf();$('saveNote').textContent='Your planner is saved to your account and syncs across your devices.'}
   else{$('who').innerHTML=`<span>Guest mode</span><button class="w" id="upB">Create account</button><button id="inB">Log in</button>`;$('upB').onclick=()=>openGate('signup');$('inB').onclick=()=>openGate('login');$('saveNote').textContent='Guest mode: your tasks and time are saved in this browser only.'}}
 let gmode='login';
 function openGate(m){gmode=m;const reset=m==='reset';
@@ -467,7 +500,7 @@ async function afterLogin(){
   else{let local=null;try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){}
     if(wasGuest&&local&&local.courses&&!local.sample&&(local.tasks.length||local.log.length)){S=local;toast('Your guest planner was moved into your account')}else S=blank();
     await push()}
-  syncNote('All changes saved');applySettings();render();renderWho()}
+  syncNote('All changes saved');applySettings();render();try{await loadProfile()}catch(e){}renderWho()}
 async function logout(){await sb.auth.signOut();user=null;setMode('none');location.hash='login';location.reload()}
 (async()=>{
   let cfg=null;try{const r=await fetch('/api/config');if(r.ok)cfg=await r.json()}catch(e){}
