@@ -365,8 +365,10 @@ function render(){save();opts();renderTop();renderTasks();renderWeek();renderLog
 
 $('fDue').value=today;
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;
-  S.tasks.push({id:uid(),title:t,course:$('fCourse').value,due:$('fDue').value,est:+$('fEst').value,pri:+$('fPri').value,done:false,spent:0});
-  $('fTitle').value='';$('fTitle').focus();render()});
+  const nt={id:uid(),title:t,course:$('fCourse').value,due:$('fDue').value,est:+$('fEst').value,pri:+$('fPri').value,done:false,spent:0};S.tasks.push(nt);
+  const wEnd=ymd(addD(monday(T),6));if(tab==='done'||(tab==='today'&&nt.due&&nt.due>today)||(tab==='week'&&nt.due&&nt.due>wEnd))tab=(!nt.due||nt.due<=wEnd)?'week':'all';
+  q='';$('q').value='';$('fTitle').value='';$('fTitle').focus();render();
+  toast('Added: '+t+(nt.due?' (due '+parse(nt.due).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+')':''),()=>S.tasks.splice(S.tasks.indexOf(nt),1))});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTasks()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTasks()}});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
